@@ -1,5 +1,14 @@
 #!/bin/bash -e
 
+case "$(dpkg --print-architecture)" in
+  arm64) ARCH=arm64 ;;
+  armhf)
+    ARCH=armv6
+    if [[ "$(uname -m)" == armv6l ]]; then ARCH=armv6_rpi; fi
+    ;;
+  *) echo "go-librespot setup requires an armhf or arm64 system." >&2; exit 1 ;;
+esac
+
 PRETTY_HOSTNAME=$(hostnamectl status --pretty)
 PRETTY_HOSTNAME=${PRETTY_HOSTNAME:-$(hostname)}
 
@@ -31,24 +40,6 @@ audio_backend: alsa
 audio_device: default
 EOF
 sudo chown "$TARGET_USER:$TARGET_GROUP" "$CONFIG_DIR/config.yml"
-
-ARCH=$(uname -m)
-
-case "$ARCH" in
-  armv6l)
-    ARCH="armv6_rpi"
-    ;;
-  armv7l|armv8|armhf)
-    ARCH="armv6"
-    ;;
-  arm64|aarch64)
-    ARCH="arm64"
-    ;;
-  *)
-    echo "Platform not supported"
-    exit 1
-    ;;
-esac
 
 echo "📦 Installing go-librespot ${GO_LIBRESPOT_VERSION}"
 echo

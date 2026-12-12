@@ -9,7 +9,7 @@ Devices like phones, tablets and computers can play audio via this receiver.
 ## Requirements
 
 - Raspberry Pi Zero W, Raspberry Pi Zero 2 W, or another Raspberry Pi with a supported CPU architecture
-- Raspberry Pi OS Legacy
+- Raspberry Pi OS Legacy Lite (Bookworm), using ALSA directly
 - Internal audio, HDMI, USB, or I2S audio adapter
 - `wget` and `unzip` for the archive-based installation shown below
 
@@ -39,8 +39,8 @@ cd rpi-audio-receiver-rpi-zero-w
 ./install-maudio-driver.sh  # M-Audio MobilePre USB
 
 # Spotify Connect. Pick one.
-./install-go-librespot.sh   # Raspberry Pi Zero W v1.x and other non-arm64 installs
-./install-raspotify.sh      # arm64 Raspberry Pi OS only
+./install-go-librespot.sh   # Recommended on Legacy, including the original Zero W
+./install-raspotify.sh      # Alternative on Trixie Lite, ARMv7 or newer
 
 # AirPlay 2.
 ./install-shairport-sync.sh
@@ -54,7 +54,9 @@ sudo reboot
 
 ### Basic setup
 
-`initialize.sh` lets you choose the hostname and visible device name ("pretty hostname") used by AirPlay and Spotify clients. It also updates packages and points `/etc/asound.conf` at the current user's `~/.asoundrc`.
+`initialize.sh` lets you choose the hostname and visible device name ("pretty hostname") used by AirPlay and Spotify clients. It also updates system packages.
+
+Connect the USB adapter before running `enable-usb-audio.sh`. With multiple USB playback cards connected, choose one from the list. The installer uses its ALSA card ID across reboots. The USB and MobilePre installers save an existing user configuration as `~/.asoundrc.backup` and install the new default in `/etc/asound.conf`.
 
 The HiFiBerry setup reads the manufacturer and model from the HAT EEPROM when available. If identification is missing or ambiguous, choose the group containing your board. On the Pi Zero W and Zero 2 W, DAC+ Standard and DAC+ Pro share one manual choice.
 
@@ -66,8 +68,8 @@ The HiFiBerry setup reads the manufacturer and model from the HAT EEPROM when av
 
 Depending on your system, install either go-librespot or Raspotify.
 
-- `install-go-librespot.sh` downloads the latest go-librespot release for `armv6l`, `armv7l`, `armhf`, or `arm64`/`aarch64`, writes `~/.config/go-librespot/config.yml`, and installs a `go-librespot-daemon` systemd service.
-- `install-raspotify.sh` only supports `arm64`/`aarch64`. It uses the upstream Raspotify install script and then sets the device name and initial volume.
+- `install-go-librespot.sh` downloads the latest go-librespot release for the installed `armhf` or `arm64` userspace, selects the dedicated ARMv6 build on an original Zero W, writes `~/.config/go-librespot/config.yml`, and installs a `go-librespot-daemon` systemd service.
+- `install-raspotify.sh` uses the upstream installer on ARMv7 `armhf` or `arm64` and sets the device name and initial volume (20%). Upstream targets Trixie. Raspotify on Legacy Bookworm is unverified.
 
 ## Troubleshooting
 
@@ -131,11 +133,11 @@ rm -rf ~/.config/go-librespot
 sudo systemctl daemon-reload
 
 sudo rm -f /etc/asound.conf
-sudo rm -f /etc/modprobe.d/blacklist-onboard-audio.conf
-sudo sed -e '/options snd-usb-audio index=-2/ s/^#*//' -i /lib/modprobe.d/aliases.conf
 ```
 
-HiFiBerry setup also edits `/boot/firmware/config.txt`. To undo it, remove the `dtoverlay=hifiberry-...` line and remove the `,noaudio` suffix from `dtoverlay=vc4-kms-v3d,noaudio`.
+If a USB setup backed up your personal ALSA settings, restore them with `mv ~/.asoundrc.backup ~/.asoundrc`.
+
+HiFiBerry setup also edits `/boot/firmware/config.txt`. To undo it, remove the `dtoverlay=hifiberry-...` line and remove the `,noaudio` parameter from `dtoverlay=vc4-kms-v3d,noaudio`. To restore previously enabled onboard audio, set `dtparam=audio=on`.
 
 The initial setup may also change the hostname and pretty hostname. Change them back with `sudo raspi-config` and `sudo hostnamectl set-hostname --pretty "Raspberry Pi"` if needed.
 

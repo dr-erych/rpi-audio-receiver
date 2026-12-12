@@ -15,12 +15,7 @@ ctl.!default {
 }
 EOF
 
-  grep -vi "dtparam=audio" /boot/firmware/config.txt | grep -vi "hifiberry" >/tmp/config.txt
-  sed -i -e s/dtoverlay=vc4-kms-v3d/dtoverlay=vc4-kms-v3d,noaudio/g /tmp/config.txt
-  echo dtoverlay=hifiberry-${card} >>/tmp/config.txt
-
-  sudo chown $(sudo id -u):$(sudo id -g) /tmp/config.txt
-  sudo mv /tmp/config.txt /boot/firmware/config.txt
+  sudo python3 "$(dirname "$0")/scripts/configure-hifiberry-boot.py" /boot/firmware/config.txt "$card"
 
   echo
   echo "✅ HiFiBerry setup complete."

@@ -10,23 +10,24 @@ fi
 
 echo "📦 Installing M-Audio MobilePre firmware"
 echo
-wget -O madfu-firmware.zip https://github.com/osxmidi/madfu-firmware-mirror/zipball/master
-unzip madfu-firmware.zip -d ./madfu-firmware
-cd madfu-firmware/*
-./configure
-make
-sudo make install
-cd -
-rm madfu-firmware.zip
-rm -rf madfu-firmware/
-
-echo 'blacklist snd_bcm2835' | sudo tee /etc/modprobe.d/blacklist-onboard-audio.conf
-sudo sed -e '/options snd-usb-audio index=-2/ s/^#*/#/' -i /lib/modprobe.d/aliases.conf
+sudo apt-get install -y --no-install-recommends build-essential wget unzip
+(
+  build_dir=$(mktemp -d)
+  trap 'rm -rf "$build_dir"' EXIT
+  cd "$build_dir"
+  wget -O madfu-firmware.zip https://github.com/osxmidi/madfu-firmware-mirror/zipball/master
+  unzip madfu-firmware.zip
+  cd osxmidi-madfu-firmware-mirror-*/
+  ./configure
+  make
+  sudo make install
+)
 
 # Use the stable ALSA card name instead of a numeric card index.
 # Numeric ALSA indexes such as card 0/card 1 can change depending on boot timing,
 # especially after power loss. MobilePre is the expected USB audio interface.
-cat << 'EOF' | sudo tee /etc/asound.conf > /dev/null
+source "$(dirname "$0")/scripts/install-asound-config.sh"
+install_asound_config "$TARGET_HOME" <<'EOF'
 pcm.!default {
   type asym
   playback.pcm {
@@ -54,13 +55,6 @@ ctl.!default {
   card MobilePre
 }
 EOF
-
-# ALSA loads ~/.asoundrc before /etc/asound.conf. Since go-librespot runs as the
-# install user, an old ~/.asoundrc can override the system-wide MobilePre config
-# and break playback.
-if [ -f "$TARGET_HOME/.asoundrc" ]; then
-  sudo mv "$TARGET_HOME/.asoundrc" "$TARGET_HOME/.asoundrc.backup.$(date +%Y%m%d-%H%M%S)"
-fi
 
 echo
 echo "✅ M-Audio MobilePre setup complete."
