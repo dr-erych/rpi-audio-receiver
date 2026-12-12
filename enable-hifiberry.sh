@@ -2,7 +2,7 @@
 
 main() {
   local card
-  card=$(select_overlay /proc/device-tree/hat)
+  card=$(select_overlay /proc/device-tree)
 
   rm -f ~/.asoundrc ~/.asound.conf ~/asound.conf
 
@@ -28,7 +28,7 @@ EOF
 }
 
 select_overlay() {
-  local hat_dir=$1 vendor product overlay
+  local device_tree=$1 hat_dir="$1/hat" vendor product overlay
   if [[ -r "$hat_dir/vendor" && -r "$hat_dir/product" ]]; then
     vendor=$(tr -d '\0' < "$hat_dir/vendor")
     product=$(tr -d '\0' < "$hat_dir/product")
@@ -43,17 +43,36 @@ select_overlay() {
     esac
   fi
 
-  echo "Could not identify a supported HiFiBerry board. Choose your model:" >&2
-  local model
-  local models=(
-    'DAC' 'DAC Zero' 'DAC+ Light' 'DAC+ Standard' 'DAC+ Pro' 'DAC2 Pro'
-    'DAC+ ADC' 'DAC+ ADC Pro' 'DAC2 ADC Pro' 'DAC+ DSP'
-    'Digi+' 'Digi+ Pro' 'Digi2 Standard' 'Digi2 Pro'
-    'MiniAmp' 'Amp+' 'Amp2' 'Amp4'
-  )
-  select model in "${models[@]}"; do
-    if [[ -n "$model" ]]; then
-      overlay_for_model "$model"
+  select_manual_overlay "$device_tree/model"
+}
+
+select_manual_overlay() {
+  local model_file=$1 pi_model group
+  local shared_dacplus='DAC+ Standard / DAC+ Pro'
+  local groups=('DAC / DAC Zero / DAC+ Light / DAC+ DSP / MiniAmp')
+
+  if [[ -r "$model_file" ]]; then
+    pi_model=$(tr -d '\0' < "$model_file")
+  fi
+  case "$pi_model" in
+    'Raspberry Pi Zero W Rev '*|'Raspberry Pi Zero 2 W Rev '*)
+      groups+=("$shared_dacplus" 'Amp2 / Amp4' 'DAC2 Pro')
+      ;;
+    *)
+      groups+=('DAC+ Standard / Amp2 / Amp4' 'DAC+ Pro / DAC2 Pro')
+      ;;
+  esac
+  groups+=('DAC+ ADC' 'DAC+ ADC Pro / DAC2 ADC Pro' 'Digi+ / Digi2 Standard' 'Digi+ Pro / Digi2 Pro' 'Amp+')
+
+  echo "Could not identify a supported HiFiBerry board. Choose your model group:" >&2
+  select group in "${groups[@]}"; do
+    if [[ "$group" == "$shared_dacplus" ]]; then
+      echo dacplus
+      return
+    fi
+    if [[ -n "$group" ]]; then
+      # Every model in this group uses the first model's overlay.
+      overlay_for_model "${group%% / *}"
       return
     fi
     echo "Enter a number from the list." >&2

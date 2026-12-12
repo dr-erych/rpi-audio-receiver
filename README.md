@@ -56,7 +56,7 @@ sudo reboot
 
 `initialize.sh` lets you choose the hostname and visible device name ("pretty hostname") used by AirPlay and Spotify clients. It also updates packages and points `/etc/asound.conf` at the current user's `~/.asoundrc`.
 
-The HiFiBerry setup reads the manufacturer and model from the HAT EEPROM when available. It prompts for the board model if the identification is missing or ambiguous.
+The HiFiBerry setup reads the manufacturer and model from the HAT EEPROM when available. If identification is missing or ambiguous, choose the group containing your board. On the Pi Zero W and Zero 2 W, DAC+ Standard and DAC+ Pro share one manual choice.
 
 ### AirPlay 2
 
