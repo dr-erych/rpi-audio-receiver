@@ -34,9 +34,17 @@ download_release_archive() {
 # install packages needed by shairport
 echo "📦 Installing Shairport Sync build dependencies"
 echo
-sudo apt install -y --no-install-recommends build-essential wget autoconf automake libtool \
+sudo apt install -y --no-install-recommends build-essential wget autoconf automake libtool pkg-config \
   libpopt-dev libconfig-dev libasound2-dev avahi-daemon libavahi-client-dev libssl-dev libsoxr-dev \
   libplist-dev libplist-utils libsodium-dev libavutil-dev libavcodec-dev libavformat-dev uuid-dev libgcrypt-dev xxd
+
+if [[ -z "$(pkg-config --variable=systemdsystemunitdir systemd)" ]]; then
+  sudo apt-get install -y --no-remove --no-install-recommends systemd-dev
+  if [[ -z "$(pkg-config --variable=systemdsystemunitdir systemd)" ]]; then
+    echo "pkg-config still cannot locate the systemd unit directory. Check PKG_CONFIG_PATH and PKG_CONFIG_LIBDIR." >&2
+    exit 1
+  fi
+fi
 
 NQPTP_VERSION="${NQPTP_VERSION:-$(latest_stable_tag mikebrady/nqptp)}"
 SHAIRPORT_SYNC_VERSION="${SHAIRPORT_SYNC_VERSION:-$(latest_stable_tag mikebrady/shairport-sync)}"
