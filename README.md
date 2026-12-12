@@ -56,6 +56,8 @@ sudo reboot
 
 `initialize.sh` lets you choose the hostname and visible device name ("pretty hostname") used by AirPlay and Spotify clients. It also updates packages and points `/etc/asound.conf` at the current user's `~/.asoundrc`.
 
+The HiFiBerry setup reads the manufacturer and model from the HAT EEPROM when available. It prompts for the board model if the identification is missing or ambiguous.
+
 ### AirPlay 2
 
 `install-shairport-sync.sh` builds and installs [Shairport Sync](https://github.com/mikebrady/shairport-sync) with AirPlay 2 support, plus [NQPTP](https://github.com/mikebrady/nqptp) for timing support.
