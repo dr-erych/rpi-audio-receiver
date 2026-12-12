@@ -112,6 +112,7 @@ sudo tee /etc/shairport-sync.conf >/dev/null <<EOF
 general = {
   name = "${PRETTY_HOSTNAME:-$(hostname)}";
   output_backend = "alsa";
+  volume_range_db = 45;
   interpolation = "vernier";
   six_channel_mode = "off";
   eight_channel_mode = "off";
